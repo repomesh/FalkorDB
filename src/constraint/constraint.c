@@ -350,9 +350,11 @@ void Constraint_Replicate
 	const char **attr_names ;
 	uint8_t n = Constraint_GetAttributes (c, &attr_ids, &attr_names) ;
 
-	// build a standalone effects buffer encoding the constraint creation
+	// an ordinary buffer again: v3 encodes constraint DDL now, so this no
+	// longer has to be forced to v2
 	EffectsBuffer *eb = EffectsBuffer_New () ;
 	EffectsBuffer_AddCreateConstraintEffect (eb, Constraint_GetType (c), et,
+			(uint32_t) Constraint_GetStatus (c),
 			label_id, label, attr_ids, attr_names, n) ;
 
 	size_t l = 0 ;
@@ -397,6 +399,7 @@ void Constraint_EnforceNodes
 
 	Delta_MatrixTupleIter it;                         // matrix iterator
 	bool                  holds      = true;          // constraint holds
+	bool                  aborted    = false;         // constraint dropped mid-enforcement
 	GrB_Index             rowIdx     = 0;             // current row being scanned
 	int                   enforced   = 0;             // #entities in current batch
 	int                   schema_id  = c->schema_id;  // constraint schema ID
@@ -411,6 +414,7 @@ void Constraint_EnforceNodes
 		// 1. CREATE CONSTRAINT...
 		// 2. DROP CONSTRAINT...
 		if (Constraint_PendingChanges (c) > 1) {
+			aborted = true ;
 			break ;
 		}
 
@@ -469,8 +473,11 @@ void Constraint_EnforceNodes
 	Delta_MatrixTupleIter_detach (&it) ;
 
 	// update constraint status
-	ConstraintStatus status = (holds) ? CT_ACTIVE : CT_FAILED ;
-	Constraint_SetStatus (c, status) ;
+	// a dropped constraint stays PENDING so it is never announced as active
+	if (!aborted) {
+		ConstraintStatus status = (holds) ? CT_ACTIVE : CT_FAILED ;
+		Constraint_SetStatus (c, status) ;
+	}
 
 	// release read lock
 	GraphContext_ReleaseLock (gc) ;
@@ -491,6 +498,7 @@ void Constraint_EnforceEdges
 	TensorIterator it = {0};
 
 	bool      holds        = true;               // constraint holds
+	bool      aborted      = false;              // constraint dropped mid-enforcement
 	EntityID  src_id       = 0;                  // current processed row idx
 	EntityID  dest_id      = 0;                  // current processed column idx
 	EntityID  edge_id      = 0;                  // current processed edge idx
@@ -509,6 +517,7 @@ void Constraint_EnforceEdges
 		// 1. CREATE CONSTRAINT...
 		// 2. DELETE CONSTRAINT...
 		if (Constraint_PendingChanges (c) > 1) {
+			aborted = true ;
 			break ;
 		}
 
@@ -578,8 +587,11 @@ void Constraint_EnforceEdges
 	}
 
 	// update constraint status
-	ConstraintStatus status = (holds) ? CT_ACTIVE : CT_FAILED;
-	Constraint_SetStatus (c, status) ;
+	// a dropped constraint stays PENDING so it is never announced as active
+	if (!aborted) {
+		ConstraintStatus status = (holds) ? CT_ACTIVE : CT_FAILED ;
+		Constraint_SetStatus (c, status) ;
+	}
 
 	// release read lock
 	GraphContext_ReleaseLock (gc) ;

@@ -396,7 +396,8 @@ static bool AttributeSet_Replace
 	AttributeSet_GetIdx (set, i, &attr_id, &current) ;
 
 	// compare current value to new value, only update if current != new
-	if (unlikely (SIValue_Compare (current, *value, NULL) == 0)) {
+	// NaN is a value: NaN over NaN is not a change, NaN over a number is a change
+	if (unlikely (SIValue_Equal_NaN (current, *value))) {
 		return false ;
 	}
 
@@ -678,9 +679,11 @@ void AttributeSet_Update
 		bool remove   = SIValue_IsNull (v) ;
 		bool contains = AttributeSet_Contains (_set, attr_id, &idx) ;
 
-		// trying to remove a nonexisting attribuet
-		if (unlikely (!contains && remove && change)) {
-			change[i] = CT_NONE ;
+		// trying to remove a nonexisting attribute
+		if (unlikely (!contains && remove)) {
+			if (change) {
+				change[i] = CT_NONE ;
+			}
 			continue ;
 		}
 

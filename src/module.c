@@ -25,6 +25,7 @@
 #include "redisearch_api.h"
 #include "arithmetic/func_desc.h"
 #include "util/thpool/pool.h"
+#include "util/redis_gil.h"
 #include "commands/commands.h"
 #include "graph/graphcontext.h"
 #include "util/redis_version.h"
@@ -78,6 +79,7 @@ static int _ExportAPIs
 	EXPORT_API ("RdbSaveGraph_latest",            RdbSaveGraph_latest)
 	EXPORT_API ("GraphContext_SetKey",            GraphContext_SetKey)
 	EXPORT_API ("GraphContext_Retrieve",          GraphContext_Retrieve)
+	EXPORT_API ("GraphContext_RetrieveNoTouch",   GraphContext_RetrieveNoTouch)
 	EXPORT_API ("GraphContext_RefCount",          GraphContext_RefCount)
 	EXPORT_API ("SerializerIO_FromStream",        SerializerIO_FromStream)
 	EXPORT_API ("GraphContext_MemoryUsage",       GraphContext_MemoryUsage)
@@ -86,6 +88,8 @@ static int _ExportAPIs
 	EXPORT_API ("GraphContextRedisModuleType_Get", GraphContextRedisModuleType_Get)
 	EXPORT_API ("Graph_EncodingVersion",          Graph_EncodingVersion)
 	EXPORT_API ("Graph_GetDecoder",               Graph_GetDecoder)
+	EXPORT_API ("GIL_Lock",                       GIL_Lock)
+	EXPORT_API ("GIL_Unlock",                     GIL_Unlock)
 
 #undef EXPORT_API
 
